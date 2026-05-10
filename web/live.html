@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Upstage Live</title>
+  <link rel="stylesheet" href="/styles/base.css" />
+</head>
+<body>
+
+  <!-- Layer 0: permanent looping background -->
+  <video id="bg" class="layer layer-bg" src="" loop muted playsinline></video>
+
+  <!-- Layer 1a: bg effects — bg_winner/bg_hc loop during HC/winner -->
+  <video id="fx-bg" class="layer layer-fx" src="" muted playsinline></video>
+
+  <!-- Layer 1b: sting effects — three-phase intro/loop/outro -->
+  <video id="fx-sting" class="layer layer-fx" src="" muted playsinline></video>
+
+  <!-- Layer 2: slide content -->
+  <div id="content" class="layer layer-content"></div>
+
+  <!-- Layer 3: fade-to-black -->
+  <div id="blackout" class="layer layer-blackout"></div>
+
+  <!-- Launch overlay: shown until operator clicks. Removed on click, which
+       provides the user gesture needed for fullscreen + audio unlock. -->
+  <div id="launch-overlay" class="launch-overlay">
+    <button id="launch-btn" class="launch-btn">Launch Show</button>
+  </div>
+
+  <script type="module" src="/js/live.js"></script>
+</body>
+</html>

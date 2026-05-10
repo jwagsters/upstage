@@ -1,0 +1,122 @@
+/* base.css — layer stack, fullscreen layout, animation keyframes.
+   Not edited after initial build. Theme CSS handles typography/colours/sizing. */
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background: #000;
+  color: #fff;
+  overflow: hidden;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+}
+
+/* ── Layer stack ───────────────────────────────────────────────────────── */
+
+.layer {
+  position: absolute;
+  inset: 0;          /* top/right/bottom/left: 0 */
+  width: 100%;
+  height: 100%;
+}
+
+/* Layer 0 — bg_main loops forever behind everything */
+.layer-bg {
+  z-index: 0;
+  object-fit: cover;
+}
+
+/* Layer 1 — effects: stings, bg_winner/bg_hc. Black = transparent under screen blend. */
+.layer-fx {
+  z-index: 1;
+  object-fit: cover;
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+
+/* Layer 2 — slide content: text, logos, nameplates */
+.layer-content {
+  z-index: 2;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Layer 3 — fade-to-black, toggled by B key */
+.layer-blackout {
+  z-index: 3;
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s ease;
+}
+
+.layer-blackout.active {
+  opacity: 1;
+}
+
+/* ── Launch overlay ────────────────────────────────────────────────────── */
+
+.launch-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.launch-btn {
+  padding: 1.2rem 3.5rem;
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.9);
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  border-radius: 4px;
+  cursor: pointer;
+  transition: border-color 0.2s, color 0.2s;
+}
+
+.launch-btn:hover {
+  border-color: rgba(255, 255, 255, 0.9);
+  color: #fff;
+}
+
+/* ── Animation keyframes (used by slide templates) ─────────────────────── */
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(30px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-30px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes scaleIn {
+  from { opacity: 0; transform: scale(0.92); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+/* Stagger helper: applied per-child via --i CSS custom property */
+.stagger-children > * {
+  opacity: 0;
+  animation: slideUp 0.5s ease forwards;
+  animation-delay: calc(var(--i, 0) * var(--stagger, 500ms));
+}

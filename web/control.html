@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Upstage Control</title>
+  <link rel="stylesheet" href="/styles/base.css" />
+  <link rel="stylesheet" href="/styles/control.css" />
+</head>
+<body>
+<div id="app">
+
+  <header id="header">
+    <span id="show-title">Upstage</span>
+    <span id="clock">00:00:00</span>
+    <div id="conn-status" class="disconnected">
+      <div id="conn-dot"></div>
+      <span id="conn-label">Disconnected</span>
+    </div>
+  </header>
+
+  <nav id="cues" aria-label="Cue list"></nav>
+
+  <main id="now-next">
+    <div class="now-block">
+      <div class="panel-label">Now</div>
+      <div id="now-type" class="cue-display-type"></div>
+      <div id="now-label" class="cue-display-label">—</div>
+      <div id="now-notes" class="cue-display-notes"></div>
+    </div>
+    <div class="next-block">
+      <div class="panel-label">Next</div>
+      <div id="next-type" class="cue-display-type"></div>
+      <div id="next-label-display" class="cue-display-label">—</div>
+    </div>
+  </main>
+
+  <aside id="detail" aria-label="Cue detail"></aside>
+
+  <footer id="bar">
+    <button id="btn-back" title="Back (Left / PgUp)">← Back</button>
+    <button id="btn-next">
+      <span>Next</span>
+      <span id="next-label">—</span>
+    </button>
+  </footer>
+
+</div>
+
+<div id="jump-indicator"></div>
+
+<script type="module" src="/js/control.js"></script>
+</body>
+</html>

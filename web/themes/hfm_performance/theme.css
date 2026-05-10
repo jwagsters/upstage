@@ -1,0 +1,373 @@
+/* hfm_performance/theme.css
+   Typography, layout, and sizing for the HFM Performance Awards family.
+   All colours are white on transparent — the background video shows through. */
+
+/* ── Fonts ──────────────────────────────────────────────────────────────────
+   Embed theme fonts here via @font-face if needed.
+   Falls back to system geometric sans-serif. */
+
+:root {
+  --font-main: 'DM Sans', 'Nunito Sans', 'Inter', 'Segoe UI', Helvetica, Arial, sans-serif;
+  --color-text:    #ffffff;
+  --color-muted:   rgba(255,255,255,0.7);
+  --color-dim:     rgba(255,255,255,0.5);
+  --color-stat:    #ffffff;
+  --color-sponsor: rgba(255,255,255,0.85);
+  --card-bg:       rgba(255,255,255,0.95);
+  --card-radius:   16px;
+}
+
+/* ── Holding — title-left layout ─────────────────────────────────────────── */
+
+.slide-holding {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 6vh 8vw;
+  font-family: var(--font-main);
+  animation: fadeIn 0.6s ease both;
+}
+
+.holding-publisher {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: auto;
+}
+
+.holding-publisher-name {
+  font-size: clamp(22px, 2.4vw, 36px);
+  font-weight: 700;
+  color: var(--color-text);
+  letter-spacing: -0.01em;
+  line-height: 1;
+}
+
+.holding-publisher-sub {
+  font-size: clamp(12px, 1.2vw, 18px);
+  font-weight: 300;
+  color: var(--color-muted);
+  letter-spacing: 0.02em;
+}
+
+.holding-title {
+  font-size: clamp(36px, 5vw, 80px);
+  font-weight: 300;
+  color: var(--color-text);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  max-width: 55%;
+  animation: slideUp 0.7s 0.1s ease both;
+}
+
+/* ── Nameplate ────────────────────────────────────────────────────────────── */
+
+.slide-nameplate {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6vw;
+  font-family: var(--font-main);
+  padding: 0 10vw;
+  animation: fadeIn 0.5s ease both;
+}
+
+.nameplate-photo {
+  width: clamp(200px, 26vh, 340px);
+  height: clamp(200px, 26vh, 340px);
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+  animation: scaleIn 0.6s ease both;
+}
+
+.nameplate-photo-placeholder {
+  width: clamp(200px, 26vh, 340px);
+  height: clamp(200px, 26vh, 340px);
+  border-radius: 50%;
+  background: rgba(255,255,255,0.15);
+  flex-shrink: 0;
+}
+
+.nameplate-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4em;
+  animation: slideUp 0.6s 0.1s ease both;
+}
+
+.nameplate-name {
+  font-size: clamp(28px, 3.5vw, 56px);
+  font-weight: 300;
+  color: var(--color-text);
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+}
+
+.nameplate-title {
+  font-size: clamp(14px, 1.5vw, 22px);
+  font-weight: 300;
+  color: var(--color-muted);
+}
+
+/* ── Category title ───────────────────────────────────────────────────────── */
+
+.slide-category-title {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-main);
+  text-align: center;
+  padding: 0 10vw;
+  animation: fadeIn 0.4s ease both;
+}
+
+.cat-title-main {
+  font-size: clamp(28px, 4vw, 60px);
+  font-weight: 300;
+  color: var(--color-text);
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+  animation: slideUp 0.6s ease both;
+}
+
+.cat-title-sub {
+  font-size: clamp(16px, 2vw, 32px);
+  font-weight: 300;
+  color: var(--color-muted);
+  margin-top: 0.4em;
+  animation: slideUp 0.6s 0.1s ease both;
+}
+
+.cat-title-sub:empty { display: none; }
+
+/* When in shortlist context: title moves to header position */
+.slide-shortlist .cat-header,
+.slide-hc .cat-header,
+.slide-winner .cat-header {
+  position: absolute;
+  top: 7vh;
+  left: 0; right: 0;
+  text-align: center;
+  font-family: var(--font-main);
+}
+
+.slide-shortlist .cat-header .cat-title-main,
+.slide-hc .cat-header .cat-title-main,
+.slide-winner .cat-header .cat-title-main {
+  font-size: clamp(18px, 2.4vw, 38px);
+  animation: slideDown 0.5s ease both;
+}
+
+.slide-shortlist .cat-header .cat-title-sub,
+.slide-hc .cat-header .cat-title-sub,
+.slide-winner .cat-header .cat-title-sub {
+  font-size: clamp(12px, 1.4vw, 22px);
+  animation: slideDown 0.5s 0.08s ease both;
+}
+
+/* ── Sponsor badge ────────────────────────────────────────────────────────── */
+
+.sponsor-badge {
+  position: absolute;
+  top: 5vh;
+  left: 6vw;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  font-family: var(--font-main);
+}
+
+.sponsor-badge-label {
+  font-size: clamp(9px, 0.9vw, 13px);
+  font-weight: 400;
+  color: var(--color-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.sponsor-badge img {
+  max-height: clamp(30px, 4vh, 56px);
+  max-width: clamp(80px, 10vw, 160px);
+  object-fit: contain;
+}
+
+.sponsor-badge-name {
+  font-size: clamp(12px, 1.2vw, 18px);
+  font-weight: 300;
+  color: var(--color-sponsor);
+}
+
+/* ── Shortlist ────────────────────────────────────────────────────────────── */
+
+.slide-shortlist {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  font-family: var(--font-main);
+}
+
+.entry-list {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 2vh 6vw;
+  padding: 16vh 8vw 6vh;
+  align-content: center;
+}
+
+/* Two columns when 5+ entries */
+.entry-list.col-2 {
+  column-count: 2;   /* CSS columns not ideal for flexbox; use grid instead */
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 4vw;
+  row-gap: 2.5vh;
+}
+
+.entry-item {
+  text-align: center;
+  line-height: 1.2;
+}
+
+.entry-primary {
+  font-size: clamp(18px, 2.4vw, 38px);
+  font-weight: 400;
+  color: var(--color-text);
+  letter-spacing: -0.01em;
+}
+
+.entry-secondary {
+  font-size: clamp(11px, 1.2vw, 18px);
+  font-weight: 300;
+  color: var(--color-muted);
+  margin-top: 0.1em;
+}
+
+.entry-secondary:empty { display: none; }
+
+/* Scale down font when there are many entries */
+.entry-list.count-8,
+.entry-list.count-9,
+.entry-list.count-10 {
+  row-gap: 1.8vh;
+}
+.entry-list.count-8  .entry-primary,
+.entry-list.count-9  .entry-primary,
+.entry-list.count-10 .entry-primary { font-size: clamp(15px, 1.9vw, 30px); }
+
+.entry-list.count-11,
+.entry-list.count-12 { row-gap: 1.4vh; }
+.entry-list.count-11 .entry-primary,
+.entry-list.count-12 .entry-primary { font-size: clamp(13px, 1.6vw, 24px); }
+
+/* ── Sponsor loop ─────────────────────────────────────────────────────────── */
+
+.slide-sponsor-loop {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-main);
+  gap: 2vh;
+}
+
+.sponsor-loop-label {
+  font-size: clamp(11px, 1.1vw, 16px);
+  font-weight: 400;
+  color: var(--color-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  animation: fadeIn 0.4s ease both;
+}
+
+.sponsor-loop-img {
+  max-height: clamp(60px, 12vh, 160px);
+  max-width: clamp(200px, 40vw, 600px);
+  object-fit: contain;
+  animation: scaleIn 0.5s ease both;
+}
+
+.sponsor-loop-name {
+  font-size: clamp(22px, 3vw, 48px);
+  font-weight: 300;
+  color: var(--color-text);
+  animation: fadeIn 0.5s ease both;
+}
+
+/* ── Winner / HC (Phase 6 — structural stubs) ─────────────────────────────── */
+
+.slide-winner,
+.slide-hc {
+  position: absolute;
+  inset: 0;
+  font-family: var(--font-main);
+}
+
+.winner-stage {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8vw;
+}
+
+.flanking-stat {
+  text-align: center;
+  animation: fadeIn 0.6s 0.3s ease both;
+}
+
+.flanking-stat-label {
+  font-size: clamp(12px, 1.2vw, 18px);
+  font-weight: 300;
+  color: var(--color-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.flanking-stat-value {
+  font-size: clamp(36px, 5vw, 80px);
+  font-weight: 300;
+  color: var(--color-stat);
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.winner-card {
+  background: var(--card-bg);
+  border-radius: var(--card-radius);
+  width: clamp(220px, 28vw, 420px);
+  height: clamp(160px, 22vw, 320px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5%;
+  animation: scaleIn 0.6s 0.1s ease both;
+}
+
+.winner-card img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.winner-card-text {
+  font-size: clamp(16px, 2vw, 32px);
+  font-weight: 600;
+  color: #333;
+  text-align: center;
+  padding: 1rem;
+}

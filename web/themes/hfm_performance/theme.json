@@ -1,0 +1,37 @@
+{
+  "display_name": "HFM Performance Awards",
+  "holding_layout": "title-left",
+  "shortlist_display_mode": "text",
+  "hc_display_mode": "logo",
+  "winner_display_mode": "logo",
+  "logo_card_shape": "none",
+  "sponsor_badge_position": "top-left",
+  "hc_label_position": "below",
+  "winner_label_in_sting": false,
+
+  "winner_flanking_fields": [
+    { "key": "winner_return",      "label": "Return",  "format": "percent" },
+    { "key": "winner_sharpe_ratio","label": "Sharpe",  "format": "decimal" }
+  ],
+  "hc_flanking_fields": [
+    { "key": "hc_return",          "label": "Return",  "format": "percent" },
+    { "key": "hc_sharpe_ratio",    "label": "Sharpe",  "format": "decimal" }
+  ],
+
+  "field_map": {
+    "fund":          "fund",
+    "company":       "company",
+    "display_name":  "display_name",
+    "recipient":     "recipient"
+  },
+
+  "sting_assets": {
+    "category":     "",
+    "hc_intro":     "",
+    "hc_loop":      "",
+    "hc_outro":     "",
+    "winner_intro": "",
+    "winner_loop":  "assets/videos/sting.mp4",
+    "winner_outro": ""
+  }
+}

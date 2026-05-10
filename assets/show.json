@@ -1,0 +1,18 @@
+{
+  "theme": "hfm_performance",
+  "show_title": "HFM APAC Performance Awards 2024",
+  "publisher_name": "with.Intelligence",
+  "publisher_subbrand": null,
+  "videos": {
+    "bg_main":   "assets/videos/bg_main.mp4",
+    "bg_winner": "assets/videos/bg_winner.mp4",
+    "bg_hc":     "assets/videos/bg_hc.mp4",
+    "sting":     "assets/videos/sting.mp4"
+  },
+  "timing": {
+    "crossfade_duration_ms": 1000,
+    "shortlist_stagger_ms": 500,
+    "sponsor_slide_duration_ms": 4000,
+    "opener_fade_out_ms": 1500
+  }
+}

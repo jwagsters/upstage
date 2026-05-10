@@ -1,0 +1,334 @@
+/* control.css — operator control surface styles */
+
+/* Override base.css defaults for the control tab */
+body {
+  overflow: hidden;
+  background: #1a1a1e;
+  color: #e8e8ec;
+  font-size: 14px;
+}
+
+/* ── App shell ────────────────────────────────────────────────────────── */
+
+#app {
+  display: grid;
+  grid-template-rows: 48px 1fr 80px;
+  grid-template-columns: 280px 1fr 320px;
+  grid-template-areas:
+    "header header header"
+    "cues   now    detail"
+    "bar    bar    bar";
+  height: 100vh;
+  width: 100vw;
+}
+
+/* ── Header ───────────────────────────────────────────────────────────── */
+
+#header {
+  grid-area: header;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0 1rem;
+  background: #111114;
+  border-bottom: 1px solid #2a2a30;
+}
+
+#show-title {
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #a0a0b0;
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#clock {
+  font-size: 1.1rem;
+  font-variant-numeric: tabular-nums;
+  color: #e8e8ec;
+  font-weight: 500;
+}
+
+#conn-status {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.75rem;
+  color: #888;
+}
+
+#conn-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #555;
+  transition: background 0.4s;
+}
+
+#conn-status.connected    #conn-dot { background: #4ade80; }
+#conn-status.disconnected #conn-dot { background: #f87171; }
+#conn-status.connected    span      { color: #4ade80; }
+#conn-status.disconnected span      { color: #f87171; }
+
+/* ── Cue list (left) ──────────────────────────────────────────────────── */
+
+#cues {
+  grid-area: cues;
+  overflow-y: auto;
+  border-right: 1px solid #2a2a30;
+  padding: 0.5rem 0;
+}
+
+.cue-row {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding: 0.45rem 0.75rem;
+  cursor: pointer;
+  border-left: 3px solid transparent;
+  transition: background 0.1s;
+  user-select: none;
+}
+
+.cue-row:hover {
+  background: #26262e;
+}
+
+.cue-row.current {
+  background: #1e2a3a;
+  border-left-color: #60a5fa;
+}
+
+.cue-row.done {
+  opacity: 0.35;
+}
+
+.cue-row.has-warning .cue-label::after {
+  content: ' ⚠';
+  color: #fbbf24;
+  font-size: 0.7em;
+}
+
+.cue-index {
+  font-size: 0.7rem;
+  color: #555;
+  min-width: 24px;
+  text-align: right;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.cue-type-badge {
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 1px 4px;
+  border-radius: 3px;
+  flex-shrink: 0;
+  color: #fff;
+}
+
+.cue-label {
+  font-size: 0.8rem;
+  line-height: 1.3;
+  color: #c8c8d8;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Cue type badge colours */
+.badge-holding        { background: #374151; }
+.badge-sponsor_loop   { background: #1e3a5f; }
+.badge-sting          { background: #3b1a6b; }
+.badge-nameplate      { background: #1a4a2e; }
+.badge-category_title { background: #1a3a4a; }
+.badge-shortlist      { background: #1a3050; }
+.badge-highly_commended { background: #4a3010; }
+.badge-winner         { background: #4a2010; }
+.badge-clear          { background: #2a2a2a; }
+
+/* ── Now / Next panel (centre) ────────────────────────────────────────── */
+
+#now-next {
+  grid-area: now;
+  display: flex;
+  flex-direction: column;
+  padding: 1.5rem 2rem;
+  gap: 1.5rem;
+  overflow: hidden;
+}
+
+.now-block, .next-block {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-height: 0;
+}
+
+.panel-label {
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #555;
+}
+
+.now-block .panel-label { color: #60a5fa; }
+
+.cue-display-type {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #888;
+}
+
+.cue-display-label {
+  font-size: 1.4rem;
+  font-weight: 600;
+  color: #fff;
+  line-height: 1.2;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+}
+
+.next-block .cue-display-label {
+  font-size: 1rem;
+  color: #a0a0b0;
+}
+
+.cue-display-notes {
+  font-size: 0.78rem;
+  color: #fbbf24;
+  font-style: italic;
+}
+
+/* ── Detail panel (right) ─────────────────────────────────────────────── */
+
+#detail {
+  grid-area: detail;
+  border-left: 1px solid #2a2a30;
+  padding: 0.75rem;
+  overflow-y: auto;
+  font-size: 0.78rem;
+}
+
+#detail h3 {
+  margin: 0 0 0.6rem;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #555;
+}
+
+.detail-entry {
+  padding: 0.4rem 0.5rem;
+  border-radius: 4px;
+  margin-bottom: 0.25rem;
+  background: #222228;
+  line-height: 1.4;
+}
+
+.detail-entry.is-winner {
+  background: #2a1a0e;
+  border-left: 2px solid #f59e0b;
+}
+
+.detail-entry.is-hc {
+  background: #1a1a2e;
+  border-left: 2px solid #818cf8;
+}
+
+.detail-entry .company { color: #9090a8; font-size: 0.72rem; }
+
+.detail-warning {
+  color: #fbbf24;
+  font-size: 0.75rem;
+  padding: 0.4rem 0.5rem;
+  background: #2a2000;
+  border-radius: 4px;
+  margin-bottom: 0.5rem;
+}
+
+/* ── Bottom bar ───────────────────────────────────────────────────────── */
+
+#bar {
+  grid-area: bar;
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  border-top: 1px solid #2a2a30;
+  background: #111114;
+}
+
+#btn-back {
+  padding: 0 1.5rem;
+  background: transparent;
+  color: #888;
+  border: none;
+  border-right: 1px solid #2a2a30;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  letter-spacing: 0.05em;
+  transition: color 0.15s;
+  min-width: 90px;
+}
+
+#btn-back:hover { color: #e8e8ec; }
+
+#btn-next {
+  flex: 1;
+  background: #1e3a5f;
+  color: #fff;
+  border: none;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  transition: background 0.15s;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+
+#btn-next:hover { background: #2a4f7a; }
+#btn-next:active { background: #1a3050; }
+
+#next-label {
+  font-size: 0.65rem;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  opacity: 0.7;
+  text-transform: uppercase;
+}
+
+/* numeric jump indicator */
+#jump-indicator {
+  position: fixed;
+  bottom: 90px;
+  right: 1rem;
+  background: #1e3a5f;
+  color: #fff;
+  font-size: 1.2rem;
+  font-weight: 700;
+  padding: 0.4rem 0.8rem;
+  border-radius: 6px;
+  display: none;
+  font-variant-numeric: tabular-nums;
+  border: 1px solid #60a5fa;
+}
