@@ -12,12 +12,12 @@ body {
 
 #app {
   display: grid;
-  grid-template-rows: 48px 1fr 80px;
-  grid-template-columns: 280px 1fr 320px;
+  grid-template-rows: 48px 1fr auto;
+  grid-template-columns: 280px 1fr 360px;
   grid-template-areas:
     "header header header"
     "cues   now    detail"
-    "bar    bar    bar";
+    "cues   bar    bar";
   height: 100vh;
   width: 100vw;
 }
@@ -32,6 +32,30 @@ body {
   padding: 0 1rem;
   background: #111114;
   border-bottom: 1px solid #2a2a30;
+}
+
+#header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+#header-actions button {
+  padding: 0.25rem 0.55rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background: #2a2a32;
+  color: #b8b8c8;
+  border: 1px solid #3a3a44;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+#header-actions button:hover {
+  background: #36363e;
+  color: #e8e8ec;
 }
 
 #show-title {
@@ -78,7 +102,9 @@ body {
 
 #cues {
   grid-area: cues;
+  min-height: 0;
   overflow-y: auto;
+  overflow-x: hidden;
   border-right: 1px solid #2a2a30;
   padding: 0.5rem 0;
 }
@@ -219,8 +245,64 @@ body {
   grid-area: detail;
   border-left: 1px solid #2a2a30;
   padding: 0.75rem;
-  overflow-y: auto;
   font-size: 0.78rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.detail-preview-section {
+  flex-shrink: 0;
+  max-height: min(48vh, 440px);
+}
+
+.detail-preview-heading {
+  margin: 0 0 0.25rem;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #555;
+}
+
+.detail-preview-hint {
+  margin: 0 0 0.4rem;
+  font-size: 0.65rem;
+  line-height: 1.35;
+  color: #6a6a78;
+}
+
+/* Program mirror: aspect-ratio + inner/iframe pixel size from control.js (defaults 1920×1080). */
+.live-preview-viewport {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border: 1px solid #2a2a30;
+  border-radius: 6px;
+  background: #000;
+}
+
+.live-preview-inner {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+.live-preview-iframe {
+  display: block;
+  border: 0;
+  pointer-events: none;
+}
+
+#detail-context {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 #detail h3 {
@@ -261,38 +343,69 @@ body {
   margin-bottom: 0.5rem;
 }
 
+.detail-notes-block {
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: #fde68a;
+  padding: 0.55rem 0.65rem;
+  background: #2a2410;
+  border: 1px solid #4a3f14;
+  border-radius: 6px;
+  margin-bottom: 0.35rem;
+  white-space: pre-wrap;
+}
+
 /* ── Bottom bar ───────────────────────────────────────────────────────── */
 
 #bar {
   grid-area: bar;
   display: flex;
-  align-items: stretch;
-  gap: 0;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1.5rem 2rem;
   border-top: 1px solid #2a2a30;
-  background: #111114;
 }
 
+#bar button {
+  border-radius: 100px;
+  border: none;
+  cursor: pointer;
+  background: linear-gradient(to bottom, #171717, #242424);
+  box-shadow: 0 0 4px rgba(255, 255, 255, 0.3);
+  transition: box-shadow 250ms, background 250ms;
+  min-height: 5rem;
+}
+
+#bar button:hover {
+  background: linear-gradient(to bottom, #242424, #171717);
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.5);
+}
+
+#bar button:active {
+  background: linear-gradient(to bottom, #171717, #242424);
+  box-shadow: 0 0 2px rgba(255, 255, 255, 0.2);
+}
+
+
 #btn-back {
-  padding: 0 1.5rem;
+  padding: 0 1.25rem;
+  min-height: 2.75rem;
   background: transparent;
   color: #888;
-  border: none;
-  border-right: 1px solid #2a2a30;
   font-size: 0.85rem;
   font-weight: 600;
-  cursor: pointer;
   letter-spacing: 0.05em;
-  transition: color 0.15s;
   min-width: 90px;
 }
 
-#btn-back:hover { color: #e8e8ec; }
 
 #btn-next {
   flex: 1;
+  min-height: 2.75rem;
   background: #1e3a5f;
   color: #fff;
   border: none;
+  border-radius: 8px;
   font-size: 1rem;
   font-weight: 700;
   cursor: pointer;
@@ -306,8 +419,6 @@ body {
   gap: 3px;
 }
 
-#btn-next:hover { background: #2a4f7a; }
-#btn-next:active { background: #1a3050; }
 
 #next-label {
   font-size: 0.65rem;
@@ -320,7 +431,7 @@ body {
 /* numeric jump indicator */
 #jump-indicator {
   position: fixed;
-  bottom: 90px;
+  bottom: 100px;
   right: 1rem;
   background: #1e3a5f;
   color: #fff;

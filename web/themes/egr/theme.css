@@ -1,0 +1,20 @@
+/* EGR — extends base performance styling; logo-centred holding, logo shortlists, sponsor top-right. */
+@import url("../hfm_performance/theme.css");
+
+.slide-holding--logo-centred {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-main);
+  animation: fadeIn 0.6s ease both;
+}
+
+.holding-event-logo {
+  max-width: min(520px, 48vw);
+  max-height: min(280px, 38vh);
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}

@@ -1,0 +1,2 @@
+# Install only when building show.exe / show_mac (not needed at runtime).
+pyinstaller>=6.3.0

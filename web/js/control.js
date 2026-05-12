@@ -18,9 +18,11 @@ const nowNotesEl    = document.getElementById('now-notes');
 const nextTypeEl    = document.getElementById('next-type');
 const nextLabelEl   = document.getElementById('next-label-display');
 const nextBtnLabel  = document.getElementById('next-label');
-const detailEl      = document.getElementById('detail');
+const detailContextEl = document.getElementById('detail-context');
 const btnNext       = document.getElementById('btn-next');
 const btnBack       = document.getElementById('btn-back');
+const btnBlackout   = document.getElementById('btn-blackout');
+const btnReopenLive = document.getElementById('btn-reopen-live');
 const jumpIndicator = document.getElementById('jump-indicator');
 
 // ── Show data ─────────────────────────────────────────────────────────────
@@ -35,6 +37,51 @@ let currentIndex = -1;
 let stingState = 'idle';
 
 const STORAGE_KEY = 'upstage_cue_index';
+
+/** Logical pixel size of the real Live tab (iframe + inner mirror this). Default until LIVE_VIEWPORT. */
+let programCanvasW = 1920;
+let programCanvasH = 1080;
+
+let rerunPreviewScale = () => {};
+
+function syncProgramPreviewDimensions() {
+  const iframe = document.getElementById('live-preview-iframe');
+  const inner = document.getElementById('live-preview-inner');
+  const viewport = document.getElementById('live-preview-viewport');
+  const w = programCanvasW;
+  const h = programCanvasH;
+  if (iframe) {
+    iframe.setAttribute('width', String(w));
+    iframe.setAttribute('height', String(h));
+  }
+  if (inner) {
+    inner.style.width = `${w}px`;
+    inner.style.height = `${h}px`;
+  }
+  if (viewport && w > 0 && h > 0) {
+    viewport.style.aspectRatio = `${w} / ${h}`;
+  }
+  rerunPreviewScale();
+}
+
+function setupProgramPreviewScaler() {
+  const viewport = document.getElementById('live-preview-viewport');
+  const inner = document.getElementById('live-preview-inner');
+  if (!viewport || !inner) return;
+
+  const apply = () => {
+    const cw = viewport.clientWidth;
+    if (cw <= 0 || programCanvasW <= 0) return;
+    const s = cw / programCanvasW;
+    inner.style.transform = `scale(${s})`;
+  };
+
+  rerunPreviewScale = apply;
+  const ro = new ResizeObserver(apply);
+  ro.observe(viewport);
+  syncProgramPreviewDimensions();
+  apply();
+}
 
 // ── Boot ──────────────────────────────────────────────────────────────────
 
@@ -61,10 +108,17 @@ async function boot() {
   }
 
   buildCueList();
+  setupProgramPreviewScaler();
 
   // Restore position from localStorage, default to cue 0
   const saved = parseInt(sessionStorage.getItem(STORAGE_KEY) ?? '-1', 10);
   gotoCue(saved >= 0 && saved < cues.length ? saved : 0);
+
+  // First heartbeat without waiting 5s for the interval.
+  queueMicrotask(() => {
+    sendPing();
+    updateConnStatus();
+  });
 }
 
 // ── Cue list ──────────────────────────────────────────────────────────────
@@ -167,9 +221,13 @@ function formatType(type) {
 
 function updateDetail() {
   const cue = cues[currentIndex];
-  if (!cue) { detailEl.innerHTML = ''; return; }
+  if (!cue) { detailContextEl.innerHTML = ''; return; }
 
   let html = '';
+
+  if (cue.notes) {
+    html += `<div class="detail-notes-block">${escHtml(cue.notes)}</div>`;
+  }
 
   // Per-cue warnings
   if (cue.warnings?.length) {
@@ -188,7 +246,7 @@ function updateDetail() {
   } else if (['category_title', 'shortlist', 'highly_commended', 'winner'].includes(cue.type)) {
     const catId = cue.cat_id;
     const cat = show?.categories?.find(c => c.id === catId);
-    if (!cat) { detailEl.innerHTML = html; return; }
+    if (!cat) { detailContextEl.innerHTML = html; return; }
 
     const sub = cat.subtitle ? ` <span class="company">/ ${escHtml(cat.subtitle)}</span>` : '';
     html += `<h3>${escHtml(cat.title)}${sub}</h3>`;
@@ -196,23 +254,6 @@ function updateDetail() {
     // Sponsor
     if (cat.sponsor) {
       html += `<div class="detail-entry"><span class="company">Sponsored by</span><br><strong>${escHtml(cat.sponsor)}</strong></div>`;
-    }
-
-    // Shortlist entries for this category
-    const entries = (show?.shortlist ?? []).filter(e => e.category_key === cat.key);
-    if (entries.length) {
-      html += `<h3>Shortlist (${entries.length})</h3>`;
-      for (const e of entries) {
-        const company = e.raw?.company ?? '';
-        const fund    = e.raw?.fund    ?? e.raw?.display_name ?? '';
-        const isWin   = company === cat.winner_name || fund === cat.winner_name;
-        const isHC    = company === cat.hc_name    || fund === cat.hc_name;
-        const cls     = isWin ? 'is-winner' : isHC ? 'is-hc' : '';
-        html += `<div class="detail-entry ${cls}">
-          <strong>${escHtml(fund || company)}</strong>
-          ${company && fund ? `<br><span class="company">${escHtml(company)}</span>` : ''}
-        </div>`;
-      }
     }
 
     // HC / Winner info with stats
@@ -237,11 +278,7 @@ function updateDetail() {
     }
   }
 
-  if (cue.notes) {
-    html += `<h3>Notes</h3><div class="detail-entry">${escHtml(cue.notes)}</div>`;
-  }
-
-  detailEl.innerHTML = html;
+  detailContextEl.innerHTML = html;
 }
 
 function formatStats(raw, prefix) {
@@ -269,22 +306,64 @@ function sendShowState() {
 }
 
 // ── BroadcastChannel: receive from live tab ───────────────────────────────
+// Heartbeat: control sends PING with monotonic id; live must PONG with the same
+// id within ACK_TIMEOUT_MS or we show disconnected. HELLO alone does not count
+// as a heartbeat (avoids false green after the live tab is closed).
 
 let lastPongAt = 0;
-const TIMEOUT_MS = 10000;
+const TIMEOUT_MS = 12000;
+const ACK_TIMEOUT_MS = 2000;
+
+let pingId = 0;
+let lastAckedPingId = 0;
+let missedRecentPing = false;
+
+function sendPing() {
+  pingId += 1;
+  const id = pingId;
+  ch.postMessage({ type: MSG.PING, t: performance.now(), id });
+  setTimeout(() => {
+    if (lastAckedPingId < id) {
+      missedRecentPing = true;
+    }
+    updateConnStatus();
+  }, ACK_TIMEOUT_MS);
+}
 
 ch.addEventListener('message', ev => {
   const m = ev.data;
   if (!m?.type) return;
   switch (m.type) {
-    case MSG.PONG:
-    case MSG.HELLO:
+    case MSG.PONG: {
+      // Embedded program preview iframe also PONGs; never treat it as the real live tab.
+      if (m.preview) break;
       lastPongAt = performance.now();
+      if (m.id != null) lastAckedPingId = Math.max(lastAckedPingId, m.id);
+      else lastAckedPingId = pingId;
+      missedRecentPing = false;
       updateConnStatus();
+      break;
+    }
+    case MSG.HELLO:
+      if (m.from === 'live-preview') break;
+      // Live tab (re)loaded — verify path with an immediate ping; do not mark
+      // connected until a PONG returns.
+      sendPing();
       break;
     case MSG.SYNC_REQUEST:
       sendShowState();
       break;
+    case MSG.LIVE_VIEWPORT: {
+      if (m.preview) break;
+      const w = Math.round(Number(m.w));
+      const h = Math.round(Number(m.h));
+      if (!Number.isFinite(w) || !Number.isFinite(h) || w < 8 || h < 8) break;
+      if (w > 16384 || h > 16384) break;
+      programCanvasW = w;
+      programCanvasH = h;
+      syncProgramPreviewDimensions();
+      break;
+    }
     case MSG.EFFECTS_ENDED:
       break;
     case MSG.STING_DONE:
@@ -297,15 +376,20 @@ ch.addEventListener('message', ev => {
 // ── Connection status ─────────────────────────────────────────────────────
 
 function updateConnStatus() {
-  const ok = performance.now() - lastPongAt < TIMEOUT_MS;
+  const pongRecent = performance.now() - lastPongAt < TIMEOUT_MS;
+  const ok = pongRecent && !missedRecentPing;
   connStatus.className = ok ? 'connected' : 'disconnected';
   connLabel.textContent = ok ? 'Live' : 'Disconnected';
 }
 
 setInterval(() => {
-  ch.postMessage({ type: MSG.PING, t: performance.now() });
+  sendPing();
   updateConnStatus();
 }, 5000);
+
+// Refresh indicator every second so a missed ping shows red without waiting
+// for the next interval tick (also helps after tab focus changes).
+setInterval(updateConnStatus, 1000);
 
 // ── Clock ─────────────────────────────────────────────────────────────────
 
@@ -368,6 +452,12 @@ document.addEventListener('keydown', e => {
       clearJump();
       break;
 
+    case 'b':
+    case 'B':
+      e.preventDefault();
+      ch.postMessage({ type: MSG.BLACKOUT_TOGGLE });
+      break;
+
     default:
       if (e.key >= '0' && e.key <= '9' && !e.ctrlKey && !e.metaKey) {
         jumpBuffer += e.key;
@@ -389,6 +479,15 @@ btnNext.addEventListener('click', () => {
 });
 
 btnBack.addEventListener('click', () => gotoCue(currentIndex - 1));
+
+btnBlackout?.addEventListener('click', () => {
+  ch.postMessage({ type: MSG.BLACKOUT_TOGGLE });
+});
+
+btnReopenLive?.addEventListener('click', () => {
+  const url = `${window.location.origin}/live.html`;
+  window.open(url, '_blank', 'noopener,noreferrer');
+});
 
 // ── Helpers ───────────────────────────────────────────────────────────────
 

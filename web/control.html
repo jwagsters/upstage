@@ -12,6 +12,10 @@
   <header id="header">
     <span id="show-title">Upstage</span>
     <span id="clock">00:00:00</span>
+    <div id="header-actions">
+      <button type="button" id="btn-blackout" title="Blackout (B)">Black</button>
+      <button type="button" id="btn-reopen-live" title="Open live tab">Live</button>
+    </div>
     <div id="conn-status" class="disconnected">
       <div id="conn-dot"></div>
       <span id="conn-label">Disconnected</span>
@@ -34,7 +38,25 @@
     </div>
   </main>
 
-  <aside id="detail" aria-label="Cue detail"></aside>
+  <aside id="detail" aria-label="Cue detail">
+    <div class="detail-preview-section">
+      <h3 class="detail-preview-heading">Program</h3>
+      <p class="detail-preview-hint">Mirrors the Live tab's pixel size (updates on resize / fullscreen). Scaled to fit.</p>
+      <div class="live-preview-viewport" id="live-preview-viewport" aria-hidden="true">
+        <div class="live-preview-inner" id="live-preview-inner">
+          <iframe
+            id="live-preview-iframe"
+            class="live-preview-iframe"
+            title="Program output mirror"
+            width="1920"
+            height="1080"
+            src="/live.html?preview=1"
+          ></iframe>
+        </div>
+      </div>
+    </div>
+    <div id="detail-context" aria-label="Cue context"></div>
+  </aside>
 
   <footer id="bar">
     <button id="btn-back" title="Back (Left / PgUp)">← Back</button>

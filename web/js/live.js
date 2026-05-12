@@ -4,6 +4,34 @@ import { openChannel, MSG, fetchTemplate, applyTemplate } from './shared.js';
 
 const ch = openChannel();
 
+// Embedded in control panel: same renderer, scaled down; must not affect
+// connection heartbeat (see control.js PONG / HELLO handling).
+const PREVIEW_MODE = new URLSearchParams(window.location.search).has('preview');
+
+let liveViewportReportRaf = 0;
+
+/** Coalesced: real live tab reports inner dimensions for control preview scaling. */
+function scheduleReportLiveViewport() {
+  if (PREVIEW_MODE) return;
+  if (liveViewportReportRaf) return;
+  liveViewportReportRaf = requestAnimationFrame(() => {
+    liveViewportReportRaf = 0;
+    const w = Math.round(window.innerWidth);
+    const h = Math.round(window.innerHeight);
+    if (w < 1 || h < 1) return;
+    ch.postMessage({ type: MSG.LIVE_VIEWPORT, w, h, preview: false });
+  });
+}
+
+if (!PREVIEW_MODE) {
+  window.addEventListener('resize', scheduleReportLiveViewport);
+  document.addEventListener('fullscreenchange', scheduleReportLiveViewport);
+  window.visualViewport?.addEventListener('resize', scheduleReportLiveViewport);
+  window.addEventListener('orientationchange', () => {
+    setTimeout(scheduleReportLiveViewport, 250);
+  });
+}
+
 // ── DOM refs ──────────────────────────────────────────────────────────────
 
 const bgEl      = document.getElementById('bg');
@@ -13,6 +41,11 @@ const contentEl = document.getElementById('content');
 const blackout  = document.getElementById('blackout');
 const overlay   = document.getElementById('launch-overlay');
 const launchBtn = document.getElementById('launch-btn');
+
+if (PREVIEW_MODE) {
+  document.documentElement.classList.add('live-preview');
+  overlay?.remove();
+}
 
 // ── Module state ──────────────────────────────────────────────────────────
 
@@ -33,8 +66,9 @@ async function boot() {
   themeName = showData?.config?.theme ?? 'default';
   await loadTheme(themeName);
   startBackground();
-  ch.postMessage({ type: MSG.HELLO, from: 'live-page-load' });
+  ch.postMessage({ type: MSG.HELLO, from: PREVIEW_MODE ? 'live-preview' : 'live-page-load' });
   ch.postMessage({ type: MSG.SYNC_REQUEST });
+  if (!PREVIEW_MODE) scheduleReportLiveViewport();
 }
 
 // ── Theme loading ─────────────────────────────────────────────────────────
@@ -69,20 +103,27 @@ function startBackground() {
 
 // ── Launch gesture ────────────────────────────────────────────────────────
 
-launchBtn.addEventListener('click', async () => {
-  overlay.remove();
-  bgEl.muted = false;
-  bgEl.play().catch(() => {});
-  try {
-    await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
-  } catch (e) {
-    console.warn('[live] fullscreen refused:', e);
-  }
-  ch.postMessage({ type: MSG.HELLO, from: 'live' });
-  ch.postMessage({ type: MSG.SYNC_REQUEST });
-});
+if (!PREVIEW_MODE && launchBtn) {
+  launchBtn.addEventListener('click', async () => {
+    overlay?.remove();
+    bgEl.muted = false;
+    bgEl.play().catch(() => {});
+    try {
+      await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+    } catch (e) {
+      console.warn('[live] fullscreen refused:', e);
+    }
+    ch.postMessage({ type: MSG.HELLO, from: 'live' });
+    ch.postMessage({ type: MSG.SYNC_REQUEST });
+    scheduleReportLiveViewport();
+  });
+}
 
 // ── Blackout ──────────────────────────────────────────────────────────────
+
+function setBlackout(active) {
+  blackout.classList.toggle('active', active);
+}
 
 document.addEventListener('keydown', e => {
   if (e.key === 'b' || e.key === 'B') blackout.classList.toggle('active');
@@ -94,6 +135,7 @@ function playFxBg(src, loop = true) {
   fxBgEl.src = src;
   fxBgEl.loop = loop;
   fxBgEl.currentTime = 0;
+  if (PREVIEW_MODE) fxBgEl.muted = true;
   fxBgEl.play().catch(() => {});
 }
 
@@ -109,6 +151,7 @@ function playFxSting(src, loop = false) {
   fxStingEl.src = src;
   fxStingEl.loop = loop;
   fxStingEl.currentTime = 0;
+  fxStingEl.muted = !!PREVIEW_MODE;
   fxStingEl.play().catch(() => {});
 }
 
@@ -191,8 +234,12 @@ ch.addEventListener('message', ev => {
   const m = ev.data;
   if (!m?.type) return;
   switch (m.type) {
+    case MSG.BLACKOUT_TOGGLE:
+      if (typeof m.active === 'boolean') setBlackout(m.active);
+      else blackout.classList.toggle('active');
+      break;
     case MSG.PING:
-      ch.postMessage({ type: MSG.PONG, t: m.t });
+      ch.postMessage({ type: MSG.PONG, t: m.t, id: m.id, preview: PREVIEW_MODE });
       break;
     case MSG.SHOW_STATE:
       // If sting is looping and a new SHOW_STATE arrives (e.g. because this
@@ -305,12 +352,14 @@ async function renderShortlist(cue) {
 
   const list   = el.querySelector('.entry-list');
   const tplEl  = el.querySelector('template.entry-tpl');
+  const logoMode = themeConfig?.shortlist_display_mode === 'logo';
 
   if (list && tplEl) {
     const count   = entries.length;
     const stagger = showData?.config?.timing?.shortlist_stagger_ms ?? 500;
     if (count >= 5) list.classList.add('col-2');
     list.classList.add(`count-${count}`);
+    if (logoMode) list.classList.add('entry-list--logo');
 
     const fieldMap = themeConfig?.field_map ?? {};
     entries.forEach((entry, i) => {
@@ -319,7 +368,8 @@ async function renderShortlist(cue) {
       if (item) {
         item.style.setProperty('--i', i);
         item.style.setProperty('--stagger', `${stagger}ms`);
-        fillEntryFields(item, entry.raw ?? entry, fieldMap);
+        if (logoMode) fillLogoEntry(item, entry.raw ?? entry, fieldMap);
+        else fillEntryFields(item, entry.raw ?? entry, fieldMap);
       }
       list.appendChild(clone);
     });
@@ -365,9 +415,12 @@ function renderSponsorLoop() {
 }
 
 function renderSting() {
-  const src = themeConfig?.sting_assets?.winner_loop
-           || themeConfig?.sting_assets?.category;
-  if (src) playFxSting(`/${src}`, false);
+  // Standalone sting cue: prefer show-specific sting video, fall back to theme config.
+  const showSting = videoUrl('sting');
+  const themeSting = themeConfig?.sting_assets?.winner_loop
+                  || themeConfig?.sting_assets?.category;
+  const src = showSting || (themeSting ? `/${themeSting}` : null);
+  if (src) playFxSting(src, false);
 }
 
 async function renderReveal(cue, kind) {
@@ -397,6 +450,10 @@ async function renderReveal(cue, kind) {
 
   const card = document.createElement('div');
   card.className = 'winner-card';
+  const shape = themeConfig?.logo_card_shape;
+  if (shape && shape !== 'none') {
+    card.classList.add(`winner-card--${String(shape).replace(/_/g, '-')}`);
+  }
   if (p.recipient) {
     tryImageSrc('logos', p.recipient,
       img => card.appendChild(img),
@@ -416,11 +473,14 @@ async function renderReveal(cue, kind) {
     if (badge) wrap.appendChild(badge);
   }
 
-  // Sting: show content when loop starts (after intro, or immediately if no intro)
+  // Sting: only run three-phase stings. A bare loop-only asset is treated as
+  // a placeholder and will NOT be auto-played on winner/HC cues (otherwise it
+  // looks like the background effect is \"playing the sting\").
   const stingAssets = resolveStingAssets(kind);
-  const hasAnyStingAsset = Object.values(stingAssets).some(v => v);
+  const hasLoop = !!stingAssets.loop;
+  const hasPhase = !!stingAssets.intro || !!stingAssets.outro;
 
-  if (hasAnyStingAsset) {
+  if (hasLoop && hasPhase) {
     // Content hidden until sting loop starts
     wrap.style.opacity = '0';
     contentEl.appendChild(wrap);
@@ -460,10 +520,17 @@ function crossfadeBg(src, durationMs) {
 
 function buildBaseContext(cue) {
   const cfg = showData?.config ?? {};
+  const raw = cfg.raw ?? {};
+  let event_logo = '';
+  if (raw.event_logo) {
+    const rel = String(raw.event_logo).replace(/^assets\//, '');
+    event_logo = `/assets/${rel}`;
+  }
   return {
-    publisher_name:     cfg.publisher_name ?? cfg.raw?.publisher_name ?? '',
-    publisher_subbrand: cfg.publisher_subbrand ?? cfg.raw?.publisher_subbrand ?? '',
+    publisher_name:     cfg.publisher_name ?? raw.publisher_name ?? '',
+    publisher_subbrand: cfg.publisher_subbrand ?? raw.publisher_subbrand ?? '',
     show_title:         cfg.show_title ?? showData?.event?.title ?? '',
+    event_logo,
     ...(cue.payload ?? {}),
   };
 }
@@ -479,6 +546,53 @@ function fillEntryFields(item, raw, fieldMap) {
     const key = fieldMap?.company ?? 'company';
     secondaryEl.textContent = raw[key] ?? raw.company ?? '';
   }
+}
+
+function fillLogoEntry(item, raw, fieldMap) {
+  const fk = fieldMap?.fund ?? 'fund';
+  const ck = fieldMap?.company ?? 'company';
+  const fund    = raw[fk] ?? raw.fund ?? raw.display_name ?? '';
+  const company = raw[ck] ?? raw.company ?? '';
+  const logoName = company || fund;
+
+  item.classList.add('entry-item--logo');
+  item.innerHTML = '';
+
+  const wrap = document.createElement('div');
+  wrap.className = 'entry-card-wrap';
+
+  const shape = themeConfig?.logo_card_shape ?? 'rounded-rectangle';
+  const card = document.createElement('div');
+  card.className = `logo-card logo-card--${String(shape).replace(/_/g, '-')}`;
+
+  if (logoName) {
+    tryImageSrc('logos', logoName,
+      img => { img.alt = logoName; card.appendChild(img); },
+      () => {
+        const fb = document.createElement('div');
+        fb.className = 'logo-fallback';
+        fb.textContent = fund || company;
+        card.appendChild(fb);
+      }
+    );
+  } else {
+    const fb = document.createElement('div');
+    fb.className = 'logo-fallback';
+    fb.textContent = '—';
+    card.appendChild(fb);
+  }
+  wrap.appendChild(card);
+  item.appendChild(wrap);
+
+  const prim = document.createElement('div');
+  prim.className = 'entry-primary';
+  prim.textContent = fund;
+  item.appendChild(prim);
+
+  const sec = document.createElement('div');
+  sec.className = 'entry-secondary';
+  sec.textContent = company && company !== fund ? company : '';
+  item.appendChild(sec);
 }
 
 function htmlToElement(html) {
@@ -522,9 +636,10 @@ function makeFlankingStat(field, raw) {
 }
 
 function makeSponsorBadge(sponsorName, label) {
-  if ((themeConfig?.sponsor_badge_position ?? 'none') === 'none') return null;
+  const pos = themeConfig?.sponsor_badge_position ?? 'none';
+  if (pos === 'none') return null;
   const div = document.createElement('div');
-  div.className = 'sponsor-badge';
+  div.className = `sponsor-badge sponsor-pos-${String(pos).replace(/_/g, '-')}`;
   div.innerHTML = `<span class="sponsor-badge-label">${esc(label)}</span>`;
   tryImageSrc('sponsor_logos', sponsorName,
     img => { img.style.maxHeight = '48px'; div.appendChild(img); },

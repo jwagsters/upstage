@@ -205,6 +205,12 @@
   color: var(--color-sponsor);
 }
 
+.sponsor-badge.sponsor-pos-top-right {
+  left: auto;
+  right: 6vw;
+  align-items: flex-end;
+}
+
 /* ── Shortlist ────────────────────────────────────────────────────────────── */
 
 .slide-shortlist {
@@ -255,6 +261,67 @@
 }
 
 .entry-secondary:empty { display: none; }
+
+/* Logo shortlist (EGR-style) */
+.entry-list--logo {
+  gap: 3vh 4vw;
+}
+
+.entry-item--logo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: min(280px, 28vw);
+}
+
+.entry-item--logo .entry-card-wrap {
+  margin-bottom: 0.6rem;
+}
+
+.logo-card {
+  width: clamp(120px, 14vw, 200px);
+  height: clamp(90px, 11vw, 150px);
+  background: rgba(255, 255, 255, 0.95);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8%;
+  overflow: hidden;
+}
+
+.logo-card--rounded-rectangle {
+  border-radius: 12px;
+}
+
+.logo-card--circle {
+  border-radius: 50%;
+  aspect-ratio: 1;
+  width: clamp(120px, 14vw, 180px);
+  height: auto;
+}
+
+.logo-card img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.logo-fallback {
+  font-size: clamp(11px, 1.1vw, 16px);
+  font-weight: 600;
+  color: #333;
+  text-align: center;
+  padding: 0.4rem;
+  line-height: 1.2;
+}
+
+.entry-item--logo .entry-primary {
+  font-size: clamp(12px, 1.3vw, 20px);
+}
+
+.entry-item--logo .entry-secondary {
+  font-size: clamp(10px, 1vw, 14px);
+}
 
 /* Scale down font when there are many entries */
 .entry-list.count-8,
@@ -370,4 +437,15 @@
   color: #333;
   text-align: center;
   padding: 1rem;
+}
+
+.winner-card--circle {
+  border-radius: 50%;
+  aspect-ratio: 1;
+  width: clamp(200px, 26vw, 360px);
+  height: auto;
+}
+
+.winner-card--rounded-rectangle {
+  border-radius: 16px;
 }

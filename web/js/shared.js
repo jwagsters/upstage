@@ -13,8 +13,11 @@ export const MSG = {
   EFFECTS_ENDED: 'EFFECTS_ENDED',
   STING_NEXT: 'STING_NEXT',
   STING_DONE: 'STING_DONE',
+  BLACKOUT_TOGGLE: 'BLACKOUT_TOGGLE',
   SYNC_REQUEST: 'SYNC_REQUEST',
   SYNC_RESPONSE: 'SYNC_RESPONSE',
+  /** Real live tab → control: layout pixel size (innerWidth × innerHeight). */
+  LIVE_VIEWPORT: 'LIVE_VIEWPORT',
 };
 
 export function openChannel() {

@@ -125,6 +125,15 @@ def make_handler(web_dir: Path, show_dir: Path, json_endpoints: dict[str, bytes]
                 clean = "/control.html"
             return str((web_dir / clean.lstrip("/")).resolve())
 
+        def end_headers(self):
+            # Avoid stale JS/CSS during development (hard refresh not always enough).
+            clean = self.path.split("?", 1)[0].split("#", 1)[0]
+            if not clean.startswith("/api/"):
+                lower = clean.lower()
+                if lower.endswith((".html", ".js", ".css")):
+                    self.send_header("Cache-Control", "no-store, max-age=0")
+            super().end_headers()
+
         def log_message(self, format, *args):
             sys.stdout.write("[http] " + (format % args) + "\n")
 
@@ -150,8 +159,17 @@ def open_tabs(browser_path: Path, port: int) -> None:
     subprocess.Popen(args, close_fds=True)
 
 
+def _find_show_xlsx(show_dir: Path) -> Path | None:
+    """Client ZIP uses show.xlsx; dev repo may use show_data.xlsx."""
+    for name in ("show.xlsx", "show_data.xlsx"):
+        p = show_dir / name
+        if p.exists():
+            return p
+    return None
+
+
 def _build_endpoints(show_dir: Path) -> dict[str, bytes]:
-    """Parse show.json + show_data.xlsx + scan video durations, return
+    """Parse show.json + show workbook + scan video durations, return
     JSON blobs ready to serve under /api/."""
     endpoints: dict[str, bytes] = {}
 
@@ -159,18 +177,24 @@ def _build_endpoints(show_dir: Path) -> dict[str, bytes]:
     config = load_show_config(config_path)
     print(f"[launcher] theme: {config.theme}")
 
-    xlsx_path = show_dir / "show_data.xlsx"
-    if xlsx_path.exists():
+    xlsx_path = _find_show_xlsx(show_dir)
+    if xlsx_path is not None:
         try:
             data = load_show_data(xlsx_path, config)
-            print(f"[launcher] parsed {len(data.cues)} cues, {len(data.categories)} categories, {len(data.warnings)} warnings")
+            print(
+                f"[launcher] parsed {xlsx_path.name}: {len(data.cues)} cues, "
+                f"{len(data.categories)} categories, {len(data.warnings)} warnings"
+            )
             endpoints["show.json"] = json.dumps(_to_jsonable(data), default=str, ensure_ascii=False).encode("utf-8")
         except Exception as e:
             print(f"[launcher] WARN failed to parse {xlsx_path.name}: {e}", file=sys.stderr)
             endpoints["show.json"] = json.dumps({"error": str(e)}).encode("utf-8")
     else:
-        print(f"[launcher] WARN show_data.xlsx not found at {xlsx_path}", file=sys.stderr)
-        endpoints["show.json"] = json.dumps({"error": "show_data.xlsx not found"}).encode("utf-8")
+        print(
+            f"[launcher] WARN no workbook found (expected show.xlsx or show_data.xlsx in {show_dir})",
+            file=sys.stderr,
+        )
+        endpoints["show.json"] = json.dumps({"error": "show.xlsx not found"}).encode("utf-8")
 
     durations = scan_video_durations(show_dir / "assets" / "videos")
     print(f"[launcher] scanned {len(durations)} video durations")

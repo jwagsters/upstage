@@ -1,0 +1,28 @@
+{
+  "display_name": "EGR Awards",
+  "holding_layout": "logo-centred",
+  "shortlist_display_mode": "logo",
+  "hc_display_mode": "logo",
+  "winner_display_mode": "logo",
+  "logo_card_shape": "rounded-rectangle",
+  "sponsor_badge_position": "top-right",
+  "hc_label_position": "split",
+  "winner_label_in_sting": false,
+  "winner_flanking_fields": [],
+  "hc_flanking_fields": [],
+  "field_map": {
+    "fund": "fund",
+    "company": "company",
+    "display_name": "display_name",
+    "recipient": "recipient"
+  },
+  "sting_assets": {
+    "category": "",
+    "hc_intro": "",
+    "hc_loop": "",
+    "hc_outro": "",
+    "winner_intro": "",
+    "winner_loop": "",
+    "winner_outro": ""
+  }
+}

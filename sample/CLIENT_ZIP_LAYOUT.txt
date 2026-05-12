@@ -1,0 +1,17 @@
+What goes in the portable ZIP for an event:
+
+  show.exe          (Windows build from build\build_windows.bat → dist\show.exe)
+  show.xlsx         (running order + sheets — client-editable name per PRD)
+  assets\
+    show.json       (producer: theme, timing, videos paths, branding)
+    overrides.css   (optional, can be empty)
+    videos\         (bg_main, bg_winner, bg_hc, sting, opener, …)
+    logos\          (entry / nominee logos)
+    sponsor_logos\
+    presenters\     (nameplate photos)
+    event_logo.svg  (or png — referenced from show.json event_logo if used)
+
+Double-click show.exe from this folder. Chrome/Edge must be installed.
+
+Dev note: alongside the repo you can keep show_data.xlsx; the launcher accepts
+show.xlsx or show_data.xlsx (show.xlsx wins if both exist).
